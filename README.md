@@ -1,54 +1,126 @@
-# NoteUI
+# note.initedit
 
-Frontend for note.initedit
+`note.initedit` is the Angular frontend for the [api.note.initedit](../api.note.initedit) backend. It provides the browser interface for creating and editing notes, navigating note tabs, locking notes, and managing note visibility.
 
-### Run with docker-compose
+## Stack
 
-```bash
-NOTE_API_BACKEND=http://$IPADDR:8000/api/ docker-compose up -d
+- Angular 15
+- TypeScript
+- Angular Material and Bootstrap
+- CodeMirror editor
+- RxJS
+- Apache HTTP server for the production container
 
-#default frontend port = 80
-#default backend port  = 8000
+## Project layout
+
+```text
+src/app/note/              Note page and note-level actions
+src/app/note-collection/   Tab collection, editor, save, and autosave behavior
+src/app/model/             Request and response models
+src/app/note.service.ts    HTTP API client and local note settings
+src/app/Util.ts            Client-side note utility/encryption helpers
+src/environments/          Development and production API configuration
+angular.json               Angular build and test configuration
 ```
 
-## Run with docker
+## Requirements
+
+- Node.js compatible with the project dependencies
+- npm
+
+Install dependencies with:
 
 ```bash
-docker run -d -p 80:80 -e NOTE_API_BACKEND='https://api.note.initedit.com/api/' initedit/note.initedit
+cd note.initedit
+npm install
 ```
 
-## build docker image
+## API configuration
 
-```bash
-docker build -t note.initedit -e NOTE_API_BACKEND='https://api.note.initedit.com/api/'
+The development API URL is configured in `src/environments/environment.ts`:
 
-#run
-docker run -d -p 80:80 -e NOTE_API_BACKEND='https://api.note.initedit.com/api/' note.initedit
-
+```ts
+apiEndpoint: 'https://api.note.initedit.com/api/'
 ```
+
+For a local backend, point it to:
+
+```ts
+apiEndpoint: 'http://localhost:8000/api/'
+```
+
+Production builds use `src/environments/environment.prod.ts`. The Docker image replaces the production placeholder at container startup using the `NOTE_API_BACKEND` environment variable.
 
 ## Development server
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 6.0.8.
+```bash
+npm start
+```
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
+Open `http://localhost:4200`. The development server reloads when source files change.
 
-## Code scaffolding
+## Build and tests
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+```bash
+npm run build
+npm run build:prod
+npm test
+npm run lint
+npm run e2e
+```
 
-## Build
+The production build is written to `dist/NoteUI`.
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory. Use the `--prod` flag for a production build.
+## Docker
 
-## Running unit tests
+Build the frontend image:
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+```bash
+docker build -t initedit/note.initedit:local .
+```
 
-## Running end-to-end tests
+Run it against an API:
 
-Run `ng e2e` to execute the end-to-end tests via [Protractor](http://www.protractortest.org/).
+```bash
+docker run -d --name note-ui -p 80:80 \
+  -e NOTE_API_BACKEND=https://api.note.initedit.com/api/ \
+  initedit/note.initedit:local
+```
 
-## Further help
+For a local API:
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI README](https://github.com/angular/angular-cli/blob/master/README.md).
+```bash
+docker run -d --name note-ui -p 80:80 \
+  -e NOTE_API_BACKEND=http://host.docker.internal:8000/api/ \
+  initedit/note.initedit:local
+```
+
+The frontend container serves the compiled Angular application through Apache on port 80.
+
+## Docker Compose
+
+The included `docker-compose.yml` starts the frontend, API, migration job, and MySQL service:
+
+```bash
+NOTE_API_BACKEND=http://localhost:8000/api/ docker-compose up -d
+```
+
+The default ports are:
+
+- Frontend: `80`
+- API: `8000`
+- MySQL: `3306`
+
+## Features
+
+- Create notes using a slug
+- Organize content into tabs
+- Edit titles and note content with CodeMirror
+- Search and reorder tabs
+- Public, protected, and private notes
+- Lock/unlock notes with a password
+- Autosave and manual save
+- Unsaved-change protection
+- Download note content as text
+
+When changing API routes or response shapes, update `src/app/note.service.ts` and the models in `src/app/model/` together with the backend.
