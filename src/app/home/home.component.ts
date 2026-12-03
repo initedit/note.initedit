@@ -26,7 +26,7 @@ export class HomeComponent implements OnInit {
   }
   onEnter(val: string) {
     if (!/^[A-Za-z0-9._~-]{1,191}$/.test(val)) {
-      this.slugError = 'Use 1-191 letters, numbers, hyphens, underscores, dots, or tildes.';
+      this.slugError = 'Use letters only.';
       return;
     }
 
