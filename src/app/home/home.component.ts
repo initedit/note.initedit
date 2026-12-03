@@ -31,6 +31,6 @@ export class HomeComponent implements OnInit {
     }
 
     this.slugError = '';
-    this.router.navigate(["/" + val]);
+    this.router.navigate(["/" + val.toLowerCase()]);
   }
 }

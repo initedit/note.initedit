@@ -46,6 +46,11 @@
   border-color: rgb(0, 0, 0, 0.9);
 }
 
+.slug-error {
+  color: #ff0000;
+  margin-top: 0.5rem;
+}
+
 .cache-note{
   color: #FFF;
   padding: 1.5rem 0.5rem;
