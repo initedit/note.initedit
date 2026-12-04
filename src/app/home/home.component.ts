@@ -15,6 +15,7 @@ export class HomeComponent implements OnInit {
 
   title = 'Note.';
   cacheNotes = [];
+  slugError = '';
   constructor(private noteService: NoteService, private router: Router) { }
 
   ngOnInit() {
@@ -24,6 +25,12 @@ export class HomeComponent implements OnInit {
     setTimeout(() => this.inputEl.nativeElement.focus());
   }
   onEnter(val: string) {
+    if (!/^[A-Za-z0-9._~-]{1,191}$/.test(val)) {
+      this.slugError = 'Use letters, numbers, hyphens, underscores, dots, or tildes.';
+      return;
+    }
+
+    this.slugError = '';
     this.router.navigate(["/" + val.toLowerCase()]);
   }
 }

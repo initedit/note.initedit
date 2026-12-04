@@ -4,7 +4,9 @@
       {{title}}
     </div>
     <input type="text" autocomplete="false" autocapitalize="none" class="input-note" placeholder="Begin Your Story" #inputName
-      (keyup.enter)="onEnter(inputName.value)" autocapitalize="none"/>
+      (keyup.enter)="onEnter(inputName.value)" autocapitalize="none" maxlength="191"
+      pattern="[A-Za-z0-9._~-]+" aria-describedby="slug-error"/>
+    <div id="slug-error" class="slug-error" role="alert" *ngIf="slugError">{{slugError}}</div>
 
     <div>
       <ng-container *ngFor="let item of cacheNotes;">
