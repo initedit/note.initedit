@@ -1,13 +1,10 @@
 name: prod
 on:
-  pull_request_target:
+  push:
     branches:
-      - 'main'
-    types:
-      - closed
+      - main
 jobs:
   build:
-    if: github.event.pull_request.merged == true
     name: build    
     runs-on: ubuntu-latest
     steps:
