@@ -29,11 +29,11 @@ export class NoteService {
   }
 
   addPassword(slug: string, encToken: string, vanilaPass: string): boolean {
-    // TODO : Encrypt password if required
     localStorage.setItem(slug, encToken);
-    // const normalPassword = Utils.normalizeKey(vanilaPass);
-    const normalPassword = Utils.normalizeKey(encToken);
-    localStorage.setItem(this.getPasswordStorageKey(slug), normalPassword);
+    localStorage.setItem(
+      this.getPasswordStorageKey(slug),
+      Utils.isV2Token(encToken) ? Utils.getKeyFromToken(encToken) : this.legacyNormalizeKey(encToken)
+    );
     return true;
   }
 
@@ -220,6 +220,14 @@ export class NoteService {
 
   private getPasswordStorageKey(slug: string): string {
     return `${slug}${NoteService.PASSWORD_SUFFIX}`;
+  }
+
+  private legacyNormalizeKey(value: string): string {
+    let normalized = value;
+    while (normalized.length < 16) {
+      normalized = `0${normalized}`;
+    }
+    return normalized.substring(0, 16);
   }
 
 }

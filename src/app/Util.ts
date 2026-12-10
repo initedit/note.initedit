@@ -1,70 +1,107 @@
-import { NoteService } from "./note.service";
+import { AES } from '@stablelib/aes';
+import { GCM } from '@stablelib/gcm';
+import { scrypt } from 'scrypt-js';
+import { NoteService } from './note.service';
 
-var aesjs = require("aes-js")
+// Kept only for one-time migration of the pre-v2 AES-CTR format.
+const legacyAes = require('aes-js');
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+const SCRYPT_N = 16384;
+const SCRYPT_R = 8;
+const SCRYPT_P = 1;
+const KEY_LENGTH = 32;
+const NONCE_LENGTH = 12;
+
+function base64(bytes: Uint8Array): string {
+  let binary = '';
+  bytes.forEach((value) => binary += String.fromCharCode(value));
+  return btoa(binary);
+}
+
+function fromBase64(value: string): Uint8Array {
+  const binary = atob(value);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+export interface PasswordMaterial {
+  token: string;
+  key: string;
+  salt: string;
+}
 
 export default class Utils {
-        private static noteService:NoteService;
-        constructor(private noteService:NoteService){
-                Utils.noteService=noteService;
-        }
+  private static noteService: NoteService;
 
+  constructor(private noteService: NoteService) {
+    Utils.noteService = noteService;
+  }
 
-        static noteEncrypt(slug:string,text:string, passKey?:string) { 
-                // An example 128-bit key (16 bytes * 8 bits/byte = 128 bits)
-                var key = Utils.getNoteKey(slug);
-                if (passKey !== undefined)
-                {
-                        key = Utils.getNormalizeKey(Utils.normalizeKey(passKey));
-                }
+  static async createPasswordMaterial(password: string, salt?: string): Promise<PasswordMaterial> {
+    const saltBytes = salt ? fromBase64(salt) : crypto.getRandomValues(new Uint8Array(16));
+    const key = await scrypt(encoder.encode(password), saltBytes, SCRYPT_N, SCRYPT_R, SCRYPT_P, KEY_LENGTH);
+    const keyValue = base64(key);
+    const saltValue = base64(saltBytes);
+    return { token: `v2.${saltValue}.${keyValue}`, key: keyValue, salt: saltValue };
+  }
 
-                // Convert text to bytes    
-                var textBytes = aesjs.utils.utf8.toBytes(text);
+  static getKeyFromToken(token: string): string {
+    const parts = token.split('.');
+    if (parts.length !== 3 || parts[0] !== 'v2') {
+      throw new Error('Unsupported password token');
+    }
+    return parts[2];
+  }
 
-                // The counter is optional, and if omitted will begin at 1
-                var aesCtr = new aesjs.ModeOfOperation.ctr(key, new aesjs.Counter(5));
-                var encryptedBytes = aesCtr.encrypt(textBytes);
+  static isV2Token(token: string): boolean {
+    return token.split('.').length === 3 && token.startsWith('v2.');
+  }
 
-                // To print or store the binary data, you may convert it to hex
-                var encryptedHex = aesjs.utils.hex.fromBytes(encryptedBytes);
-                return encryptedHex;
+  static legacyPasswordToken(slug: string, password: string): string {
+    const key = Utils.legacyNormalizeKey(password);
+    const aesCtr = new legacyAes.ModeOfOperation.ctr(key, new legacyAes.Counter(5));
+    return legacyAes.utils.hex.fromBytes(aesCtr.encrypt(legacyAes.utils.utf8.toBytes(`/${slug}`)));
+  }
 
-         }
-         static noteDecrypt(slug:string,text:string, passKey?:string) {
-                // An example 128-bit key (16 bytes * 8 bits/byte = 128 bits)
-                var key = Utils.getNoteKey(slug);
-                if (passKey !== undefined)
-                {
-                        key = Utils.getNormalizeKey(Utils.normalizeKey(passKey));
-                }
-                var encryptedHex = text;
-            // When ready to decrypt the hex string, convert it back to bytes
-                var encryptedBytes = aesjs.utils.hex.toBytes(encryptedHex);
-            
-            // The counter mode of operation maintains internal state, so to
-            // decrypt a new instance must be instantiated.
-                var aesCtr = new aesjs.ModeOfOperation.ctr(key, new aesjs.Counter(5));
-                var decryptedBytes = aesCtr.decrypt(encryptedBytes);
-            
-            // Convert our bytes back into text
-                var decryptedText = aesjs.utils.utf8.fromBytes(decryptedBytes);
-            // "Text may be any length you wish, no padding is required."
-            
-                return decryptedText;
-         }
+  static legacyNoteDecrypt(slug: string, text: string, legacyToken: string): string {
+    const key = Utils.legacyNormalizeKey(legacyToken);
+    const aesCtr = new legacyAes.ModeOfOperation.ctr(key, new legacyAes.Counter(5));
+    const bytes = legacyAes.utils.hex.toBytes(text);
+    return legacyAes.utils.utf8.fromBytes(aesCtr.decrypt(bytes));
+  }
 
-         
+  private static legacyNormalizeKey(value: string): number[] {
+    let normalized = value;
+    while (normalized.length < 16) {
+      normalized = `0${normalized}`;
+    }
+    return legacyAes.utils.utf8.toBytes(normalized.substring(0, 16));
+  }
 
-         static normalizeKey(pass:string):string {
-                while (pass.length < 16) {
-                    pass = "0" + pass;
-                }
-                pass = pass.substr(0, 16);
-                return pass;
-        }
-        static getNormalizeKey(pass:string):any {
-                return aesjs.utils.utf8.toBytes(pass);
-        }
-        static getNoteKey(slug:string) {
-                return Utils.getNormalizeKey(localStorage.getItem(slug+"_PASS"));        
-        }
+  static noteEncrypt(slug: string, text: string, passKey?: string): string {
+    const key = fromBase64(passKey ? Utils.getKeyFromToken(passKey) : localStorage.getItem(`${slug}_PASS`) ?? '');
+    if (key.length !== KEY_LENGTH) {
+      throw new Error('Missing note encryption key');
+    }
+    const nonce = crypto.getRandomValues(new Uint8Array(NONCE_LENGTH));
+    const sealed = new GCM(new AES(key)).seal(nonce, encoder.encode(text));
+    return `v2.${base64(nonce)}.${base64(sealed)}`;
+  }
+
+  static noteDecrypt(slug: string, text: string, passKey?: string): string {
+    const parts = text.split('.');
+    if (parts.length !== 3 || parts[0] !== 'v2') {
+      const legacyToken = passKey && !Utils.isV2Token(passKey)
+        ? passKey
+        : localStorage.getItem(slug) ?? '';
+      return Utils.legacyNoteDecrypt(slug, text, legacyToken);
+    }
+    const key = fromBase64(passKey ? Utils.getKeyFromToken(passKey) : localStorage.getItem(`${slug}_PASS`) ?? '');
+    const plaintext = new GCM(new AES(key)).open(fromBase64(parts[1]), fromBase64(parts[2]));
+    if (!plaintext) {
+      throw new Error('Note authentication failed');
+    }
+    return decoder.decode(plaintext);
+  }
 }

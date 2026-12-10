@@ -119,6 +119,8 @@ The default ports are:
 - Search and reorder tabs
 - Public, protected, and private notes
 - Lock/unlock notes with a password
+
+Private note fields use versioned AES-256-GCM ciphertext (`v2.<nonce>.<ciphertext+tag>`) with a fresh random nonce for every field encryption. Password material is derived in the browser with scrypt (N=16384, r=8, p=1, 32-byte key) and stored server-side only as an HMAC verifier. Existing legacy AES-CTR ciphertext and password records require migration before they can be opened by this version.
 - Autosave and manual save
 - Unsaved-change protection
 - Download note content as text

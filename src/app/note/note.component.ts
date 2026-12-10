@@ -41,6 +41,7 @@ export class NoteComponent implements OnInit, OnDestroy {
   selectedNotesTabIndex = 0;
   isFetchingNoteList = false;
   currentSlug = '';
+  private passwordSalt: string | null = null;
 
   @ViewChild(NoteCollectionComponent)
   noteCollectionComponent?: NoteCollectionComponent;
@@ -124,11 +125,18 @@ export class NoteComponent implements OnInit, OnDestroy {
     return this.currentSlug;
   }
 
-  validatePassword(password: string): void {
+  async validatePassword(password: string): Promise<void> {
     const slug = this.getCurrentNoteSlug();
-    const encryptedPassword = Utils.noteEncrypt(slug, `/${slug}`, password);
+    const salt = this.response?.info.password_salt ?? this.passwordSalt ?? undefined;
+    if (!salt) {
+      const legacyToken = Utils.legacyPasswordToken(slug, password);
+      this.authenticateLegacyPassword(slug, password, legacyToken);
+      return;
+    }
 
-    this.noteService.authenticate(slug, encryptedPassword)
+    const passwordMaterial = await Utils.createPasswordMaterial(password, salt);
+
+    this.noteService.authenticate(slug, passwordMaterial.token)
       .pipe(takeUntil(this.destroy$))
       .subscribe((response) => {
         if (response.code !== 1) {
@@ -137,11 +145,90 @@ export class NoteComponent implements OnInit, OnDestroy {
         }
 
         this.authDialogRef?.close();
-        this.noteService.addPassword(slug, encryptedPassword, password);
+        this.noteService.addPassword(slug, passwordMaterial.token, password);
         this.toastService.showToast('Unlocked');
         this.selectedNotesTabIndex = this.parseFragmentIndex(this.route.snapshot.fragment);
         this.refreshNoteData();
       });
+  }
+
+  private authenticateLegacyPassword(slug: string, password: string, legacyToken: string): void {
+    this.noteService.authenticate(slug, legacyToken)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((response) => {
+        if (response.code !== 1) {
+          this.toastService.showToast('Invalid Password');
+          return;
+        }
+
+        this.migrateLegacyNote(slug, password, legacyToken);
+      });
+  }
+
+  private migrateLegacyNote(slug: string, password: string, legacyToken: string): void {
+    // Store the legacy token temporarily so the API can return the old ciphertext.
+    this.noteService.addPassword(slug, legacyToken, password);
+    this.noteService.fetchNote(slug)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: async (legacyNote) => {
+          try {
+            const material = await Utils.createPasswordMaterial(password);
+            const request = new NoteCreateRequestWithTabsModel();
+            request.name = slug;
+            request.type = legacyNote.info.type;
+            request.password = material.token;
+            request.password_salt = material.salt;
+            request.items = [];
+
+            if (legacyNote.info.type === 'Private') {
+              const ids = legacyNote.content.filter((item) => !!item.id).map((item) => item.id as string);
+              const tabs = ids.length
+                ? await this.loadLegacyTabs(slug, ids)
+                : legacyNote.content;
+
+              request.items = tabs.map((item) => {
+                const migrated = Object.assign({}, item);
+                if (migrated.title) {
+                  migrated.title = Utils.noteEncrypt(slug, Utils.legacyNoteDecrypt(slug, migrated.title, legacyToken), material.token);
+                }
+                if (migrated.content) {
+                  migrated.content = Utils.noteEncrypt(slug, Utils.legacyNoteDecrypt(slug, migrated.content, legacyToken), material.token);
+                }
+                return migrated;
+              });
+            }
+
+            this.noteService.updateNotePassword(slug, legacyToken, request)
+              .pipe(takeUntil(this.destroy$))
+              .subscribe((saveResponse) => {
+                if (saveResponse.code !== 1) {
+                  this.toastService.showToast('Unable to migrate note');
+                  return;
+                }
+
+                this.noteService.addPassword(slug, material.token, password);
+                this.authDialogRef?.close();
+                this.toastService.showToast('Note migrated and unlocked');
+                this.refreshNoteData();
+              });
+          } catch {
+            this.toastService.showToast('Unable to decrypt legacy note');
+          }
+        },
+        error: () => this.toastService.showToast('Unable to load legacy note')
+      });
+  }
+
+  private loadLegacyTabs(slug: string, ids: string[]): Promise<NoteTabUiModel[]> {
+    return new Promise((resolve, reject) => {
+      this.noteService.fetchNoteTabs(slug, ids)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (response) => response.code === 1 ? resolve(response.content) : reject(new Error('Unable to load tabs')),
+          error: reject
+        });
+    });
   }
 
   noteCollectionEvent(action: NoteCollectionAction): void {
@@ -171,22 +258,23 @@ export class NoteComponent implements OnInit, OnDestroy {
     }
   }
 
-  setNotePassword(password: string, isPrivate: boolean): void {
+  async setNotePassword(password: string, isPrivate: boolean): Promise<void> {
     const slug = this.getCurrentNoteSlug();
-    const encryptedPassword = Utils.noteEncrypt(slug, `/${slug}`, password);
+    const passwordMaterial = await Utils.createPasswordMaterial(password);
     const request = new NoteCreateRequestModel();
     request.name = slug;
-    request.password = encryptedPassword;
+    request.password = passwordMaterial.token;
+    request.password_salt = passwordMaterial.salt;
     request.type = isPrivate ? 'Private' : 'Protected';
 
     if (request.type !== 'Private') {
-      this.makeNotePrivateAndSave(slug, request, encryptedPassword, password);
+      this.makeNotePrivateAndSave(slug, request, passwordMaterial.token, password);
       return;
     }
 
     const ids = this.getMissingContentTabIds();
     if (ids.length === 0) {
-      this.makeNotePrivateAndSave(slug, request, encryptedPassword, password);
+      this.makeNotePrivateAndSave(slug, request, passwordMaterial.token, password);
       return;
     }
 
@@ -208,32 +296,33 @@ export class NoteComponent implements OnInit, OnDestroy {
           }
         });
 
-        this.makeNotePrivateAndSave(slug, request, encryptedPassword, password);
+        this.makeNotePrivateAndSave(slug, request, passwordMaterial.token, password);
       });
   }
 
-  updateNotePassword(password: string): void {
+  async updateNotePassword(password: string): Promise<void> {
     if (!this.response) {
       return;
     }
 
     const slug = this.getCurrentNoteSlug();
-    const encryptedPassword = Utils.noteEncrypt(slug, `/${slug}`, password);
+    const passwordMaterial = await Utils.createPasswordMaterial(password);
     const request = new NoteCreateRequestWithTabsModel();
     request.name = slug;
-    request.password = encryptedPassword;
+    request.password = passwordMaterial.token;
+    request.password_salt = passwordMaterial.salt;
     request.type = this.response.info.type;
     request.items = [];
 
     const token = this.noteService.getApiToken(slug);
     if (request.type !== 'Private') {
-      this.saveUpdatedNotePassword(slug, request, encryptedPassword, password, token);
+      this.saveUpdatedNotePassword(slug, request, passwordMaterial.token, password, token);
       return;
     }
 
     const ids = this.response.content.filter((item) => item.id).map((item) => item.id);
     if (ids.length === 0) {
-      this.saveUpdatedNotePassword(slug, request, encryptedPassword, password, token);
+      this.saveUpdatedNotePassword(slug, request, passwordMaterial.token, password, token);
       return;
     }
 
@@ -262,7 +351,7 @@ export class NoteComponent implements OnInit, OnDestroy {
           return item;
         });
 
-        this.saveUpdatedNotePassword(slug, request, encryptedPassword, password, token);
+        this.saveUpdatedNotePassword(slug, request, passwordMaterial.token, password, token);
       });
   }
 
@@ -411,6 +500,7 @@ export class NoteComponent implements OnInit, OnDestroy {
 
   private handleFetchedNote(response: NoteResponseModel): void {
     this.response = response;
+    this.passwordSalt = response.info.password_salt ?? null;
     this.noteService.setActiveNote(response);
     this.noteCollection = response.content;
     this.filteredNoteCollection = [...response.content];
@@ -418,6 +508,10 @@ export class NoteComponent implements OnInit, OnDestroy {
   }
 
   private handleRefreshError(error: HttpErrorResponse, slug: string): void {
+    if (error.status === 401) {
+      this.passwordSalt = error.error?.info?.password_salt ?? null;
+    }
+
     if (error.status === 404) {
       const request = new NoteCreateRequestModel();
       request.name = slug;
