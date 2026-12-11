@@ -91,6 +91,65 @@
 .menu-item .fa{
   cursor: pointer;
 }
+.editor-mode-toolbar {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  background: #171717;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.editor-mode-toolbar button {
+  border: 1px solid #555;
+  border-radius: 3px;
+  background: #222;
+  color: #eee;
+  padding: 0.25rem 0.65rem;
+  cursor: pointer;
+}
+.editor-mode-toolbar button.active-mode {
+  background: #666;
+}
+.note-content {
+  display: flex;
+  min-height: 0;
+}
+.markdown-editor,
+.markdown-preview {
+  flex: 1 1 50%;
+  min-width: 0;
+}
+.markdown-editor.hidden-pane,
+.markdown-preview.hidden-pane {
+  display: none;
+}
+.markdown-preview {
+  overflow: auto;
+  padding: 1rem;
+  color: #eee;
+  line-height: 1.6;
+}
+.markdown-preview :first-child {
+  margin-top: 0;
+}
+.markdown-preview pre {
+  overflow-x: auto;
+  padding: 0.75rem;
+  background: #171717;
+}
+.markdown-preview code {
+  padding: 0.1rem 0.25rem;
+  background: #292929;
+}
+.markdown-preview pre code {
+  padding: 0;
+  background: transparent;
+}
+.markdown-preview img {
+  max-width: 100%;
+}
+.split-mode .markdown-editor {
+  border-right: 1px solid rgba(255, 255, 255, 0.15);
+}
 ::ng-deep .mat-progress-bar-fill::after {
   background-color: #D00;
 }

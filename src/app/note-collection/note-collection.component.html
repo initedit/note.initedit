@@ -20,19 +20,28 @@
   </div>
 </div>
 </div>
-<div class="note-content">
+<div class="editor-mode-toolbar" role="tablist" aria-label="Note view">
+  <button type="button" [class.active-mode]="editorMode === 'edit'" (click)="setEditorMode('edit')">Edit</button>
+  <button type="button" [class.active-mode]="editorMode === 'preview'" (click)="setEditorMode('preview')">Preview</button>
+  <button type="button" [class.active-mode]="editorMode === 'split'" (click)="setEditorMode('split')">Split</button>
+</div>
+<div class="note-content" [class.preview-only]="editorMode === 'preview'" [class.split-mode]="editorMode === 'split'">
   <mat-progress-bar mode="indeterminate" *ngIf="isFetchingNoteContent"></mat-progress-bar>
-  <ngx-codemirror #codemirror
-  [(ngModel)]="selectedNote.content"
-  className="writeable-content scroll-bar"
-  [class.disabled]="!(!isNoteLocked() || (isNoteLocked() && isNoteAuthorized()))"
-  [disabled]="!(!isNoteLocked() || (isNoteLocked() && isNoteAuthorized()))"
-  [options]="{
-    lineNumbers: false,
-    theme: 'null',
-    lineWrapping:true
-  }"
-></ngx-codemirror>
+  <div class="markdown-editor" [class.hidden-pane]="editorMode === 'preview'">
+    <ngx-codemirror #codemirror
+    [(ngModel)]="selectedNote.content"
+    className="writeable-content scroll-bar"
+    [class.disabled]="!(!isNoteLocked() || (isNoteLocked() && isNoteAuthorized()))"
+    [disabled]="!(!isNoteLocked() || (isNoteLocked() && isNoteAuthorized()))"
+    [options]="{
+      lineNumbers: false,
+      mode: 'markdown',
+      theme: 'null',
+      lineWrapping:true
+    }"
+  ></ngx-codemirror>
+  </div>
+  <article class="markdown-preview" [class.hidden-pane]="editorMode === 'edit'" [innerHTML]="renderedMarkdown"></article>
 </div>
 
 <section class="sidebar-left marker-visible">

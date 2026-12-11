@@ -478,11 +478,11 @@ export class NoteComponent implements OnInit, OnDestroy {
   }
 
   downloadNoteTab(tabData: NoteTabUiModel): void {
-    const tabBlob = new Blob([tabData.content], { type: 'text/plain' });
+    const tabBlob = new Blob([tabData.content], { type: 'text/markdown' });
     const anchor = document.createElement('a');
     const url = window.URL.createObjectURL(tabBlob);
     anchor.href = url;
-    anchor.download = `${tabData.title}.txt`;
+    anchor.download = `${tabData.title}.md`;
     anchor.click();
     window.URL.revokeObjectURL(url);
   }

@@ -26,8 +26,13 @@ import { NoteResponseInfoModel, NoteResponseModel } from '../model/note-response
 import Utils from '../Util';
 import { ConfirmDialogComponentComponent } from '../shared/confirm-dialog-component/confirm-dialog-component.component';
 import { NoteGeneralSetting } from '../model/note-general-setting.model';
+import { marked } from 'marked';
+import DOMPurify from 'dompurify';
+
+import 'codemirror/mode/markdown/markdown';
 
 type TabChangeType = 'content' | 'title' | 'visibility' | 'order';
+type EditorMode = 'edit' | 'preview' | 'split';
 type NoteCollectionMenuAction =
   | 'SET_PASSWORD'
   | 'UNLOCK'
@@ -52,6 +57,8 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
   editorTheme = '';
   editorEnableLineNumber = false;
   autoSaveEnabled = true;
+  editorMode: EditorMode = 'edit';
+  renderedMarkdown = '';
 
   private noteDetails: NoteResponseModel | null = null;
   private readonly autoSave = new BehaviorSubject<boolean>(false);
@@ -80,6 +87,7 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
 
     this.selectedNote = value;
     this.fetchNoteTabContent();
+    this.renderMarkdownPreview();
     this.syncEditorOptions();
   }
 
@@ -117,6 +125,7 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
     }
 
     this.syncEditorOptions();
+    this.renderMarkdownPreview();
   }
 
   constructor(
@@ -154,6 +163,7 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
       }
 
       this.selectedNote.content = value;
+      this.renderMarkdownPreview();
       this.modifiedTab('content', this.selectedNote);
     });
 
@@ -268,6 +278,7 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
               content = Utils.noteDecrypt(this.selectedNote.slug, content);
             }
             this.selectedNote.content = content;
+            this.renderMarkdownPreview();
           },
           complete: () => {
             this.isFetchingNoteContent = false;
@@ -416,6 +427,21 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
       .subscribe(() => {
         this.toastService.showToast('Saved');
       });
+  }
+
+  setEditorMode(mode: EditorMode): void {
+    this.editorMode = mode;
+    this.renderMarkdownPreview();
+  }
+
+  private renderMarkdownPreview(): void {
+    const markdown = this.selectedNote?.content ?? '';
+    const html = marked.parse(markdown, {
+      gfm: true,
+      breaks: false
+    });
+
+    this.renderedMarkdown = DOMPurify.sanitize(typeof html === 'string' ? html : '');
   }
 
   saveNotesRequest(): Observable<unknown> | null {
