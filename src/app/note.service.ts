@@ -190,7 +190,10 @@ export class NoteService {
     if (currentVal) {
       obj = JSON.parse(currentVal);
     }
-    return Object.assign({}, DEFAULT_NOTE_GENERAL_SETTING, obj);
+    return {
+      autoSave: obj.autoSave ?? DEFAULT_NOTE_GENERAL_SETTING.autoSave,
+      showTitle: obj.showTitle ?? DEFAULT_NOTE_GENERAL_SETTING.showTitle
+    };
   }
 
   onGeneralSettingUpdate(): Observable<NoteGeneralSetting> {

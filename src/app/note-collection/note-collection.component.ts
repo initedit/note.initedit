@@ -53,9 +53,6 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
   selectedNote: NoteTabUiModel = new NoteTabUiModel();
   authorized = false;
   isFetchingNoteContent = false;
-  enableSpellCheck = false;
-  editorTheme = '';
-  editorEnableLineNumber = false;
   autoSaveEnabled = true;
   editorMode: EditorMode = 'edit';
   renderedMarkdown = '';
@@ -88,7 +85,6 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
     this.selectedNote = value;
     this.fetchNoteTabContent();
     this.renderMarkdownPreview();
-    this.syncEditorOptions();
   }
 
   @Input()
@@ -124,7 +120,6 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
       this.selectedNote = this.noteCollection[0];
     }
 
-    this.syncEditorOptions();
     this.renderMarkdownPreview();
   }
 
@@ -167,7 +162,6 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
       this.modifiedTab('content', this.selectedNote);
     });
 
-    this.syncEditorOptions();
   }
 
   ngOnDestroy(): void {
@@ -309,7 +303,6 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
       this.scrollToNoteElement(note);
     }
 
-    this.syncEditorOptions();
   }
 
   scrollToNoteElement(note: NoteTabUiModel): void {
@@ -398,7 +391,6 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
         break;
       case 'title':
         tab.modifiedTitle = true;
-        this.syncEditorOptions();
         break;
       case 'visibility':
         tab.modifiedVisibility = true;
@@ -591,11 +583,7 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   private applyGeneralSettings(form: NoteGeneralSetting): void {
-    this.enableSpellCheck = form.enableSpellCheck;
-    this.editorEnableLineNumber = form.editorEnableLineNumber;
-    this.editorTheme = form.editorTheme;
     this.autoSaveEnabled = form.autoSave;
-    this.syncEditorOptions();
   }
 
   private decryptPrivateTitles(): void {
@@ -729,26 +717,4 @@ export class NoteCollectionComponent implements OnInit, AfterViewInit, OnDestroy
     }, 0);
   }
 
-  private syncEditorOptions(): void {
-    const editor = this.codeMirror;
-    if (!editor) {
-      return;
-    }
-
-    const useCodeMode = this.shouldUseCodeEditorEnhancements();
-    editor.setOptionIfChanged('theme', useCodeMode ? this.editorTheme : 'null');
-    editor.setOptionIfChanged('lineNumbers', useCodeMode && this.editorEnableLineNumber);
-  }
-
-  private shouldUseCodeEditorEnhancements(): boolean {
-    if (!this.selectedNote?.title || this.editorTheme === 'null') {
-      return false;
-    }
-
-    const extension = this.selectedNote.title.toLowerCase().split('.').pop();
-    return !!extension && [
-      'js', 'ts', 'json', 'yaml', 'yml', 'php', 'py', 'c', 'cpp', 'go',
-      'sh', 'bash', 'zsh', 'md', 'xml', 'html', 'css', 'docker', 'htaccess', 'conf'
-    ].includes(extension);
-  }
 }

@@ -40,10 +40,7 @@ export class SettingComponent implements OnInit, OnDestroy {
 
     this.generalForm = this.fb.group({
       autoSave: [true],
-      showTitle: [false],
-      enableSpellCheck: [false],
-      editorEnableLineNumber: [false],
-      editorTheme: ['material-darker']
+      showTitle: [false]
     });
     this.generalForm.patchValue(this.noteService.getGeneralSetting());
 
