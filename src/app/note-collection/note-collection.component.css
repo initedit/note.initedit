@@ -125,8 +125,25 @@
 .markdown-preview {
   overflow: auto;
   padding: 1rem;
-  color: #eee;
+  background: #111;
+  color: #fff;
   line-height: 1.6;
+}
+.markdown-preview h1,
+.markdown-preview h2,
+.markdown-preview h3,
+.markdown-preview h4,
+.markdown-preview h5,
+.markdown-preview h6,
+.markdown-preview p,
+.markdown-preview li,
+.markdown-preview blockquote,
+.markdown-preview strong,
+.markdown-preview em {
+  color: #fff;
+}
+.markdown-preview a {
+  color: #8ab4f8;
 }
 .markdown-preview :first-child {
   margin-top: 0;
@@ -134,10 +151,11 @@
 .markdown-preview pre {
   overflow-x: auto;
   padding: 0.75rem;
-  background: #171717;
+  background: #1b1b1b;
 }
 .markdown-preview code {
   padding: 0.1rem 0.25rem;
+  color: #fff;
   background: #292929;
 }
 .markdown-preview pre code {
