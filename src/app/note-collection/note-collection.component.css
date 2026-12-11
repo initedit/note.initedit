@@ -125,8 +125,8 @@
 .markdown-preview {
   overflow: auto;
   padding: 1rem;
-  background: #111;
-  color: #fff;
+  background: #0d1117;
+  color: #e6edf3;
   line-height: 1.6;
 }
 .markdown-preview h1,
@@ -140,10 +140,10 @@
 .markdown-preview blockquote,
 .markdown-preview strong,
 .markdown-preview em {
-  color: #fff;
+  color: #e6edf3;
 }
 .markdown-preview a {
-  color: #8ab4f8;
+  color: #58a6ff;
 }
 .markdown-preview :first-child {
   margin-top: 0;
@@ -151,16 +151,49 @@
 .markdown-preview pre {
   overflow-x: auto;
   padding: 0.75rem;
-  background: #1b1b1b;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  color: #e6edf3;
+  line-height: 1.45;
 }
 .markdown-preview code {
   padding: 0.1rem 0.25rem;
-  color: #fff;
-  background: #292929;
+  color: #e6edf3;
+  background: rgba(110, 118, 129, 0.4);
+  border-radius: 4px;
 }
 .markdown-preview pre code {
+  display: block;
   padding: 0;
   background: transparent;
+  color: #e6edf3;
+  border-radius: 0;
+  white-space: pre;
+}
+.markdown-preview blockquote {
+  margin-left: 0;
+  padding: 0 1em;
+  color: #8b949e;
+  border-left: 0.25em solid #3b434b;
+}
+.markdown-preview hr {
+  height: 0.25em;
+  margin: 1.5rem 0;
+  background: #21262d;
+  border: 0;
+}
+.markdown-preview table {
+  border-spacing: 0;
+  border-collapse: collapse;
+}
+.markdown-preview th,
+.markdown-preview td {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #30363d;
+}
+.markdown-preview th {
+  background: #161b22;
 }
 .markdown-preview img {
   max-width: 100%;
