@@ -111,7 +111,9 @@
 }
 .note-content {
   display: flex;
+  height: calc(100vh - 8em);
   min-height: 0;
+  background: #0d1117;
 }
 .markdown-editor,
 .markdown-preview {
@@ -125,77 +127,79 @@
 .markdown-preview {
   overflow: auto;
   padding: 1rem;
+  height: 100%;
+  box-sizing: border-box;
   background: #0d1117;
   color: #e6edf3;
   line-height: 1.6;
 }
-.markdown-preview h1,
-.markdown-preview h2,
-.markdown-preview h3,
-.markdown-preview h4,
-.markdown-preview h5,
-.markdown-preview h6,
-.markdown-preview p,
-.markdown-preview li,
-.markdown-preview blockquote,
-.markdown-preview strong,
-.markdown-preview em {
+::ng-deep .markdown-preview h1,
+::ng-deep .markdown-preview h2,
+::ng-deep .markdown-preview h3,
+::ng-deep .markdown-preview h4,
+::ng-deep .markdown-preview h5,
+::ng-deep .markdown-preview h6,
+::ng-deep .markdown-preview p,
+::ng-deep .markdown-preview li,
+::ng-deep .markdown-preview blockquote,
+::ng-deep .markdown-preview strong,
+::ng-deep .markdown-preview em {
   color: #e6edf3;
 }
-.markdown-preview a {
+::ng-deep .markdown-preview a {
   color: #58a6ff;
 }
-.markdown-preview :first-child {
+::ng-deep .markdown-preview :first-child {
   margin-top: 0;
 }
-.markdown-preview pre {
+::ng-deep .markdown-preview pre {
   overflow-x: auto;
   padding: 0.75rem;
   background: #161b22;
   border: 1px solid #30363d;
   border-radius: 6px;
-  color: #e6edf3;
+  color: #e6edf3 !important;
   line-height: 1.45;
 }
-.markdown-preview code {
+::ng-deep .markdown-preview code {
   padding: 0.1rem 0.25rem;
-  color: #e6edf3;
+  color: #e6edf3 !important;
   background: rgba(110, 118, 129, 0.4);
   border-radius: 4px;
 }
-.markdown-preview pre code {
+::ng-deep .markdown-preview pre code {
   display: block;
   padding: 0;
   background: transparent;
-  color: #e6edf3;
+  color: #e6edf3 !important;
   border-radius: 0;
   white-space: pre;
 }
-.markdown-preview blockquote {
+::ng-deep .markdown-preview blockquote {
   margin-left: 0;
   padding: 0 1em;
   color: #8b949e;
   border-left: 0.25em solid #3b434b;
 }
-.markdown-preview hr {
+::ng-deep .markdown-preview hr {
   height: 0.25em;
   margin: 1.5rem 0;
   background: #21262d;
   border: 0;
 }
-.markdown-preview table {
+::ng-deep .markdown-preview table {
   border-spacing: 0;
   border-collapse: collapse;
 }
-.markdown-preview th,
-.markdown-preview td {
+::ng-deep .markdown-preview th,
+::ng-deep .markdown-preview td {
   padding: 0.4rem 0.8rem;
   border: 1px solid #30363d;
 }
-.markdown-preview th {
+::ng-deep .markdown-preview th {
   background: #161b22;
 }
-.markdown-preview img {
+::ng-deep .markdown-preview img {
   max-width: 100%;
 }
 .split-mode .markdown-editor {
